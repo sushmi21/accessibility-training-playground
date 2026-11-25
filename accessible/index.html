@@ -652,7 +652,9 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
 .dc .dc-form h2 { margin: 0 0 16px; font-size: 1.1rem; }
 .dc .dc-field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; margin: 0 0 16px; }
 .dc .dc-combo { position: relative; }
-.dc .dc-combo input { width: 100%; }
+.dc .dc-combo input { width: 100%; padding-right: 40px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") right 12px center / 18px no-repeat; }
+.dc .dc-combo input::placeholder { color: var(--muted); opacity: 1; }
+.dc .dc-empty { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin: 4px 0 0; padding: 11px 14px; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); color: var(--muted); }
 .dc .dc-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; max-height: 248px; margin: 4px 0 0; padding: 4px; overflow-y: auto; list-style: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
 .dc .dc-suggest li { padding: 7px 10px; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
 .dc .dc-suggest li:hover { background: #f3f4f6; }
@@ -1676,7 +1678,7 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
   <div class="dc">
     <div class="view-header"><h1>Dynamic content</h1></div>
     <p class="session-used">Used in Session 7 of the accessibility training: Dynamic content. <a href="../documentation/#session-7">Read the Session 7 plan and mission</a></p>
-    <p class="lead">A profile form in which five things change while the keyboard focus stays where it is. Fill it in and watch what changes on the screen. Two of the changes happen on their own: the session clock runs, and two and a half minutes after the page opens the connection drops for ten seconds. Nothing you change here is saved.</p>
+    <p class="lead">Fill in the form and watch what changes on the screen. Two changes happen on their own: the session clock runs, and two and a half minutes after the page opens the connection drops for ten seconds. Nothing you change here is saved.</p>
     <div class="dc-top">
       <div class="dc-alert" id="dc-conn-alert" role="alert"></div>
       <p class="dc-ok" id="dc-conn-ok" role="status"></p>
@@ -1698,16 +1700,18 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
       <div class="dc-field">
         <label for="dc-lang">Language</label>
         <div class="dc-combo">
-          <input type="text" id="dc-lang" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dc-lang-list" autocomplete="off">
+          <input type="text" id="dc-lang" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dc-lang-list" autocomplete="off" placeholder="Select a language">
           <ul class="dc-suggest" id="dc-lang-list" role="listbox" aria-label="Languages" hidden></ul>
+          <p class="dc-empty" id="dc-lang-empty" aria-hidden="true" hidden>No results found.</p>
         </div>
-        <p class="dc-count" id="dc-lang-count" aria-live="polite"></p>
+        <p class="visually-hidden" id="dc-lang-count" aria-live="polite"></p>
       </div>
       <div class="dc-field">
         <label for="dc-about">About you</label>
         <p class="dc-hint" id="dc-about-hint">Up to 100 characters.</p>
         <textarea id="dc-about" name="about" rows="3" maxlength="100" aria-describedby="dc-about-hint"></textarea>
-        <p class="dc-count" id="dc-about-count" aria-live="polite" aria-atomic="true">Characters left: <span id="dc-about-n">100</span></p>
+        <p class="dc-count" id="dc-about-count" aria-hidden="true">Characters left: <span id="dc-about-n">100</span></p>
+        <p class="visually-hidden" id="dc-about-status" aria-live="polite" aria-atomic="true">Characters left: <span id="dc-about-said">100</span></p>
       </div>
       <button type="submit" class="btn btn-primary" id="dc-save">Save changes</button>
       <p class="dc-note">Saving takes two seconds. Then a message appears at the bottom right for five seconds.</p>
@@ -3762,24 +3766,29 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
       dcSessionStart();
       dcSessionSay(again ? 'New session started. 5 minutes left.' : 'Session extended. 5 minutes left.');
     });
-    // Searchable select: the count is written half a second after the last keystroke, so it is read once, not per letter.
-    var count = dcEl('lang-count');
+    // Searchable select: people who see the list do not need a count, so the count is a visually hidden message.
+    // It is written half a second after the last keystroke, so it is read once, not per letter. When nothing
+    // matches, "No results found." is also shown where the list would be; that copy is hidden from screen readers.
+    var count = dcEl('lang-count'), none = dcEl('lang-empty');
     comboList(dcEl('lang'), dcEl('lang-list'), DC_LANGS, 'dc-lang-opt-', function (found) {
       clearTimeout(dc.countTimer);
+      none.hidden = found !== 0;
       if (found === null) { count.textContent = ''; return; }
       dc.countTimer = setTimeout(function () {
         count.textContent = found === 0 ? 'No results found.' : found === 1 ? '1 result available.' : found + ' results available.';
       }, 500);
     });
-    // Character count: written one second after the last keystroke, so it is read when the user pauses, not per letter.
-    // Only the number is rewritten; aria-atomic="true" on the line makes a screen reader read "Characters left: 95"
-    // and not just "95". The seeded version has no aria-atomic and writes the number at every keystroke.
+    // Character count: the visible count follows every keystroke and is hidden from screen readers. A second,
+    // visually hidden copy is the live region: it is written one second after the last keystroke, so it is read
+    // when the user pauses, not per letter. Only its number is rewritten; aria-atomic="true" makes a screen reader
+    // read "Characters left: 95" and not just "95". The seeded version makes the visible count itself a live region.
     var about = dcEl('about');
-    var writeLeft = function () { dcEl('about-n').textContent = String(about.maxLength - about.value.length); };
     about.addEventListener('input', function () {
+      var left = String(about.maxLength - about.value.length);
+      dcEl('about-n').textContent = left;
       
       clearTimeout(dc.typeTimer);
-      dc.typeTimer = setTimeout(writeLeft, 1000);
+      dc.typeTimer = setTimeout(function () { dcEl('about-said').textContent = left; }, 1000);
     });
     // Save: the focus stays on the button, the message goes into the toast. Without a connection the save waits.
     dcEl('save-form').addEventListener('submit', function (e) {

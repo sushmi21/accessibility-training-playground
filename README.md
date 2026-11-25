@@ -105,14 +105,17 @@ the page from the start, and the page shows each way to make a live region:
 character count, where only the number changes), `role="status"` on the toast, the
 restored connection and the clock's minute message, `aria-live="assertive"` on
 the warning in the last 30 seconds of the session, and `role="alert"` on the
-lost connection. Nothing is read more often than it helps: the two counts are
-written only after the user stops typing, and the clock, which changes every
-second, is not a live region; a visually hidden message next to it says the
-time once a minute. In the last 30 seconds the clock turns red and a visible
+lost connection. Nothing is read more often than it helps. The count of
+matches is a visually hidden message, because people who see the list do not
+need it, and it is written only after the user stops typing. The character count on
+screen follows every keystroke and is hidden from screen readers; a visually
+hidden copy next to it is the live region and is written only after the user
+stops typing. The clock, which changes every second, is not a live region
+either; a visually hidden message next to it says the time once a minute. In the last 30 seconds the clock turns red and a visible
 warning interrupts; Stay signed in restarts the clock. In the seeded version
 the messages have no role, the clock has no minute message, its warning is not
-a live region, and the character count is read at every keystroke, as a bare
-number. It covers
+a live region, and the visible character count is itself the live region, so
+it is read at every keystroke, as a bare number. It covers
 status messages (4.1.3).
 
 `documentation/answers.html` lists the seeded bugs of the pages whose sessions
