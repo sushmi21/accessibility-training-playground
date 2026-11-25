@@ -635,6 +635,39 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
   .contents ul { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .contents li { margin: 0; }
 }
+/* Dynamic content page (Session 7: status messages and live regions) */
+.dc { max-width: 1040px; }
+.dc .lead { max-width: 75ch; }
+.dc label { font-weight: 600; }
+.dc .dc-top, .dc .dc-form { max-width: 560px; }
+.dc .dc-form { margin-top: 16px; padding: 0 24px 20px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.dc .dc-session { margin: 0 -24px 20px; padding: 12px 24px; border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; background: #f9fafb; }
+.dc .dc-session-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.dc .dc-session p { margin: 0; }
+.dc #dc-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Last 30 seconds: red, and a sentence that says so, because colour alone is not enough (1.4.1). */
+.dc .dc-session.dc-urgent { background: #fef2f2; box-shadow: inset 4px 0 0 #b91c1c; }
+.dc .dc-urgent #dc-time { color: #b91c1c; }
+.dc .dc-session .dc-warn:not(:empty) { margin-top: 8px; font-weight: 600; color: #7f1d1d; }
+.dc .dc-form h2 { margin: 0 0 16px; font-size: 1.1rem; }
+.dc .dc-field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; margin: 0 0 16px; }
+.dc .dc-combo { position: relative; }
+.dc .dc-combo input { width: 100%; }
+.dc .dc-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; max-height: 248px; margin: 4px 0 0; padding: 4px; overflow-y: auto; list-style: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+.dc .dc-suggest li { padding: 7px 10px; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+.dc .dc-suggest li:hover { background: #f3f4f6; }
+.dc .dc-suggest [role="option"][aria-selected="true"] { border-color: var(--primary); background: #dbeafe; color: var(--primary-dark); font-weight: 600; }
+.dc textarea { width: 100%; min-height: 84px; resize: vertical; }
+.dc .dc-hint { margin: 0; font-size: 14px; color: var(--muted); }
+/* The elements that carry a message are always rendered, also while they are empty: a screen reader has to know the element before its text changes. */
+.dc .dc-count { min-height: 1.5em; margin: 0; color: var(--muted); }
+.dc .dc-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.dc .dc-alert, .dc .dc-ok { margin: 12px 0 0; padding: 10px 14px; border: 1px solid; border-left-width: 4px; border-radius: 8px; font-weight: 600; }
+.dc .dc-alert:empty, .dc .dc-ok:empty { margin: 0; padding: 0; border: 0; }
+.dc .dc-alert { background: #fef2f2; border-color: #b91c1c; color: #7f1d1d; }
+.dc .dc-ok { background: #ecfdf5; border-color: #047857; color: #064e3b; }
+.dc-toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; padding: 12px 16px; background: #0f3d2e; color: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-weight: 600; opacity: 0; pointer-events: none; }
+.dc-toast.show { opacity: 1; }
 @media (max-width: 720px) {
   .layout { flex-direction: column; }
   .sidebar { width: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -667,6 +700,7 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
         <li><a href="#/monitoring">Monitoring</a></li>
         <li><a href="#/components">Components</a></li>
         <li><a href="#/forms">Forms</a></li>
+        <li><a href="#/dynamic-content">Dynamic content</a></li>
       </ul>
     </nav>
   </div>
@@ -1574,6 +1608,49 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     </div>
     </div>
     <div class="fm-toast" id="fm-toast"></div>
+  </div>
+</template>
+
+<template id="dynamic-content">
+  <div class="dc">
+    <div class="view-header"><h1>Dynamic content</h1></div>
+    <p class="session-used">Used in Session 7 of the accessibility training: Dynamic content. <a href="../documentation/#session-7">Read the Session 7 plan and mission</a></p>
+    <p class="lead">A profile form in which five things change while the keyboard focus stays where it is. Fill it in and watch what changes on the screen. Two of the changes happen on their own: the session clock runs, and two and a half minutes after the page opens the connection drops for ten seconds. Nothing you change here is saved.</p>
+    <div class="dc-top">
+      <div class="dc-alert" id="dc-conn-alert"></div>
+      <p class="dc-ok" id="dc-conn-ok"></p>
+    </div>
+    <form id="dc-save-form" class="dc-form" novalidate>
+      <div class="dc-session" id="dc-session">
+        <div class="dc-session-row">
+          <p><span id="dc-time-label">Session time left:</span> <span id="dc-time">5:00</span></p>
+          <button type="button" class="btn" id="dc-extend">Stay signed in</button>
+        </div>
+        <p class="dc-warn" id="dc-time-warn"></p>
+      </div>
+      <h2>Edit your profile</h2>
+      <div class="dc-field">
+        <label for="dc-name">Display name</label>
+        <input type="text" id="dc-name" name="display-name" value="Support team" autocomplete="off">
+      </div>
+      <div class="dc-field">
+        <label for="dc-lang">Language</label>
+        <div class="dc-combo">
+          <input type="text" id="dc-lang" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dc-lang-list" autocomplete="off">
+          <ul class="dc-suggest" id="dc-lang-list" role="listbox" aria-label="Languages" hidden></ul>
+        </div>
+        <p class="dc-count" id="dc-lang-count"></p>
+      </div>
+      <div class="dc-field">
+        <label for="dc-about">About you</label>
+        <p class="dc-hint" id="dc-about-hint">Up to 100 characters.</p>
+        <textarea id="dc-about" name="about" rows="3" maxlength="100" aria-describedby="dc-about-hint"></textarea>
+        <p class="dc-count" id="dc-about-count" aria-live="polite">Characters left: <span id="dc-about-n">100</span></p>
+      </div>
+      <button type="submit" class="btn btn-primary" id="dc-save">Save changes</button>
+      <p class="dc-note">Saving takes two seconds. Then a message appears at the bottom right for five seconds.</p>
+    </form>
+    <div class="dc-toast" id="dc-toast"></div>
   </div>
 </template>
 <div class="dialog-backdrop" id="confirm-dialog" hidden>
@@ -3006,19 +3083,21 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     });
   }
   // Editable combobox with list autocomplete (APG): DOM focus stays in the field, aria-activedescendant points to the highlighted option.
-  function kbCombobox(page) {
-    var input = kbEl('tz'), list = kbEl('tz-list'), active = -1, options = [];
+  function kbCombobox(page) { comboList(kbEl('tz'), kbEl('tz-list'), KB_TZ, 'kb-tz-opt-'); }
+  // onCount, if given, gets the number of matches after each keystroke, and null when the list closes.
+  function comboList(input, list, items, prefix, onCount) {
+    var active = -1, options = [];
     function render() {
       var q = input.value.trim().toLowerCase();
-      var matches = KB_TZ.filter(function (tz) { return !q || tz.toLowerCase().indexOf(q) !== -1; });
-      list.innerHTML = matches.map(function (tz, i) { return '<li role="option" id="kb-tz-opt-' + i + '" aria-selected="false">' + esc(tz) + '</li>'; }).join('');
+      var matches = items.filter(function (item) { return !q || item.toLowerCase().indexOf(q) !== -1; });
+      list.innerHTML = matches.map(function (item, i) { return '<li role="option" id="' + prefix + i + '" aria-selected="false">' + esc(item) + '</li>'; }).join('');
       options = kbSlice(list.children);
       active = -1;
       input.removeAttribute('aria-activedescendant');
       return options.length;
     }
     function open() { if (!options.length) return false; list.hidden = false; input.setAttribute('aria-expanded', 'true'); return true; }
-    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); highlight(-1); }
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); highlight(-1); if (onCount) onCount(null); }
     function highlight(i) {
       if (options[active]) options[active].setAttribute('aria-selected', 'false');
       active = i;
@@ -3029,7 +3108,11 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
       } else input.removeAttribute('aria-activedescendant');
     }
     function accept(i) { input.value = options[i].textContent; close(); }
-    input.addEventListener('input', function () { if (render()) open(); else close(); });
+    input.addEventListener('input', function () {
+      var found = render();
+      if (found) open(); else close();
+      if (onCount) onCount(found);
+    });
     input.addEventListener('keydown', function (e) {
       var isOpen = !list.hidden;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -3039,7 +3122,8 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
         var n = options.length;
         highlight(active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : (active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
       } else if (e.key === 'Enter') {
-        if (isOpen && active >= 0) { e.preventDefault(); accept(active); }
+        if (isOpen) e.preventDefault(); // inside a form, Enter on the open list must not submit it
+        if (isOpen && active >= 0) accept(active);
         else if (isOpen) close();
       } else if (e.key === 'Escape') {
         if (isOpen) { e.preventDefault(); e.stopPropagation(); close(); }
@@ -3388,6 +3472,136 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     fm.busy = false;
   }
 
+  // Dynamic content page (Session 7: status messages and live regions). A profile form in which five things
+  // change while the focus stays where it is: the session clock, the count of matching languages, the count of
+  // characters left, the message after saving and the connection that drops on its own. Every element that
+  // carries a message is in the template from the start: the script only ever changes its text.
+  var DC_LANGS = ['Arabic', 'Chinese', 'Czech', 'Danish', 'Dutch', 'English', 'Finnish', 'French', 'German', 'Greek', 'Hindi', 'Hungarian',
+    'Italian', 'Japanese', 'Korean', 'Norwegian', 'Polish', 'Portuguese', 'Romanian', 'Spanish', 'Swedish', 'Thai', 'Turkish', 'Ukrainian'];
+  var DC_SESSION = 300;        // seconds
+  var DC_DROP_AFTER = 150000;  // the connection drops this long after the page opens
+  var DC_DROP_FOR = 10000;
+  var dc = { timers: [], clock: null, countTimer: null, typeTimer: null, toastTimer: null, saving: false, waiting: false, offline: false, end: 0, mark: 0, shown: -1, warned: false, ended: false };
+  function dcEl(id) { return document.getElementById('dc-' + id); }
+  function dcLater(fn, ms) { dc.timers.push(setTimeout(fn, ms)); }
+  function dcToast(message) {
+    var toast = dcEl('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(dc.toastTimer);
+    dc.toastTimer = setTimeout(function () { toast.classList.remove('show'); toast.textContent = ''; }, 5000);
+  }
+  // Session clock: the visible clock changes every second and is not a live region. A separate, visually hidden
+  // message says the time once a minute, politely. In the last 30 seconds the clock turns red and a visible
+  // warning interrupts, because the user has to act now to stay signed in. In the seeded version the minutes
+  // have no message and the warning is not a live region.
+  function dcSessionSay(text) {
+    var status = dcEl('time-status');
+    if (status) status.textContent = text;
+  }
+  function dcSessionStart() {
+    dc.end = Date.now() + DC_SESSION * 1000;
+    dc.mark = DC_SESSION / 60 - 1;
+    dc.shown = -1;
+    dc.warned = dc.ended = false;
+    dcEl('session').classList.remove('dc-urgent');
+    dcEl('time-warn').textContent = '';
+    dcEl('time-label').textContent = 'Session time left:';
+    dcEl('extend').textContent = 'Stay signed in';
+    dcSessionTick();
+  }
+  function dcSessionTick() {
+    var left = Math.max(0, Math.ceil((dc.end - Date.now()) / 1000)), minutes = 0;
+    if (dc.ended || left === dc.shown) return;
+    dc.shown = left;
+    if (left === 0) {
+      dc.ended = true;
+      dcEl('session').classList.add('dc-urgent');
+      dcEl('time-warn').textContent = '';
+      dcEl('time-label').textContent = 'Your session has ended.';
+      dcEl('time').textContent = '';
+      dcEl('extend').textContent = 'Start a new session';
+      dcSessionSay('Your session has ended. Start a new session to continue.');
+      return;
+    }
+    dcEl('time').textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    if (left <= 30 && !dc.warned) {
+      dc.warned = true;
+      dcEl('session').classList.add('dc-urgent');
+      dcEl('time-warn').textContent = 'Less than 30 seconds left. Press Stay signed in to continue.';
+    }
+    while (dc.mark >= 1 && left <= dc.mark * 60) { minutes = dc.mark; dc.mark--; }
+    if (minutes && left > 30) dcSessionSay(minutes === 1 ? '1 minute left in this session.' : minutes + ' minutes left in this session.');
+  }
+  function dcSaved() {
+    var button = dcEl('save');
+    dc.saving = dc.waiting = false;
+    button.textContent = 'Save changes';
+    button.removeAttribute('aria-disabled');
+    dcToast('Changes saved.');
+  }
+  function initDynamic() {
+    dcSessionStart();
+    dc.clock = setInterval(dcSessionTick, 250);
+    dcEl('extend').addEventListener('click', function () {
+      var again = dc.ended;
+      dcSessionStart();
+      dcSessionSay(again ? 'New session started. 5 minutes left.' : 'Session extended. 5 minutes left.');
+    });
+    // Searchable select: the count is written half a second after the last keystroke, so it is read once, not per letter.
+    var count = dcEl('lang-count');
+    comboList(dcEl('lang'), dcEl('lang-list'), DC_LANGS, 'dc-lang-opt-', function (found) {
+      clearTimeout(dc.countTimer);
+      if (found === null) { count.textContent = ''; return; }
+      dc.countTimer = setTimeout(function () {
+        count.textContent = found === 0 ? 'No results found.' : found === 1 ? '1 result available.' : found + ' results available.';
+      }, 500);
+    });
+    // Character count: written one second after the last keystroke, so it is read when the user pauses, not per letter.
+    // Only the number is rewritten; aria-atomic="true" on the line makes a screen reader read "Characters left: 95"
+    // and not just "95". The seeded version has no aria-atomic and writes the number at every keystroke.
+    var about = dcEl('about');
+    var writeLeft = function () { dcEl('about-n').textContent = String(about.maxLength - about.value.length); };
+    about.addEventListener('input', function () {
+      
+      writeLeft();
+    });
+    // Save: the focus stays on the button, the message goes into the toast. Without a connection the save waits.
+    dcEl('save-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (dc.saving) return;
+      dc.saving = true;
+      var button = dcEl('save');
+      button.textContent = 'Saving…';
+      button.setAttribute('aria-disabled', 'true');
+      dcLater(function () {
+        if (dc.offline) dc.waiting = true;
+        else dcSaved();
+      }, 2000);
+    });
+    // Lost connection: it happens on its own. The bad news cannot wait, the good news can.
+    dcLater(function () {
+      dc.offline = true;
+      dcEl('conn-ok').textContent = '';
+      dcEl('conn-alert').textContent = 'Connection lost. Your changes are not being saved.';
+      dcLater(function () {
+        dc.offline = false;
+        dcEl('conn-alert').textContent = '';
+        dcEl('conn-ok').textContent = 'Connection restored. You can save again.';
+        if (dc.waiting) dcSaved();
+      }, DC_DROP_FOR);
+    }, DC_DROP_AFTER);
+  }
+  function teardownDynamic() {
+    dc.timers.forEach(clearTimeout);
+    dc.timers = [];
+    clearInterval(dc.clock);
+    clearTimeout(dc.countTimer);
+    clearTimeout(dc.typeTimer);
+    clearTimeout(dc.toastTimer);
+    dc.saving = dc.waiting = dc.offline = false;
+  }
+
   var views = {
     projects: function () {
       return { title: 'Agents', html:
@@ -3476,6 +3690,9 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     forms: function () {
       return { title: FM_TITLE, html: document.getElementById('forms-content').innerHTML };
     },
+    dynamic: function () {
+      return { title: 'Dynamic content', html: document.getElementById('dynamic-content').innerHTML };
+    },
     simple: function (title, text, back) {
       return { title: title, html: (back ? backButton(back) : '') + '<div class="view-header"><h1>' + esc(title) + '</h1></div><p>' + text + '</p>' };
     }
@@ -3512,6 +3729,10 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     }
     if (section === 'forms') {
       if (parts.length === 1) return views.forms();
+      return views.simple('Not found', 'That page does not exist.');
+    }
+    if (section === 'dynamic-content') {
+      if (parts.length === 1) return views.dynamic();
       return views.simple('Not found', 'That page does not exist.');
     }
     if (section === 'agents') {
@@ -3556,10 +3777,12 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     teardownMonitoring();
     teardownComponents();
     teardownForms();
+    teardownDynamic();
     viewEl.innerHTML = result.html;
     if (parts[0] === 'monitoring' && parts.length === 1) initMonitoring();
     if (parts[0] === 'components' && parts.length === 1) initComponents();
     if (parts[0] === 'forms' && parts.length === 1) initForms();
+    if (parts[0] === 'dynamic-content' && parts.length === 1) initDynamic();
     updateNav(parts[0]);
     document.getElementById('page-footer').hidden = parts[0] !== 'settings';
     if (anchor && document.getElementById(anchor)) document.getElementById(anchor).scrollIntoView();

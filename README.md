@@ -93,6 +93,28 @@ moves the focus to Agent name. The accessible version starts the page title
 with "Success: Agent created". The fields, the switch and Create agent are
 built the same, correct way in both versions.
 
+The Dynamic content page is a profile form in which five things change while
+the keyboard focus stays where it is, used in Session 7: a session clock at
+the top of the form, a searchable select that counts its matches, a text field
+that counts the characters left, a toast that confirms the save, and a
+connection that drops on its own two and a half minutes after the page opens
+and comes back ten seconds later. The accessible version is the reference, and
+it is the one participants analyse. Every element that carries a message is in
+the page from the start, and the page shows each way to make a live region:
+`aria-live="polite"` on the two counts (with `aria-atomic="true"` on the
+character count, where only the number changes), `role="status"` on the toast, the
+restored connection and the clock's minute message, `aria-live="assertive"` on
+the warning in the last 30 seconds of the session, and `role="alert"` on the
+lost connection. Nothing is read more often than it helps: the two counts are
+written only after the user stops typing, and the clock, which changes every
+second, is not a live region; a visually hidden message next to it says the
+time once a minute. In the last 30 seconds the clock turns red and a visible
+warning interrupts; Stay signed in restarts the clock. In the seeded version
+the messages have no role, the clock has no minute message, its warning is not
+a live region, and the character count is read at every keystroke, as a bare
+number. It covers
+status messages (4.1.3).
+
 `documentation/answers.html` lists the seeded bugs of the pages whose sessions
 have been held, with the WCAG criterion and the right way for each, so people
 can check their own findings. Pages for sessions still to come are left out
