@@ -1619,13 +1619,13 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
     <p class="session-used">Used in Session 7 of the accessibility training: Dynamic content. <a href="../documentation/#session-7">Read the Session 7 plan and mission</a></p>
     <p class="lead">Fill in the form and watch what changes on the screen. Two changes happen on their own: the session clock runs, and two and a half minutes after the page opens the connection drops for ten seconds. Nothing you change here is saved.</p>
     <div class="dc-top">
-      <div class="dc-alert" id="dc-conn-alert"></div>
-      <p class="dc-ok" id="dc-conn-ok"></p>
+      <div class="dc-alert" id="dc-conn-alert" role="alert"></div>
+      <p class="dc-ok" id="dc-conn-ok" role="status"></p>
     </div>
     <form id="dc-save-form" class="dc-form" novalidate>
       <div class="dc-session" id="dc-session">
         <div class="dc-session-row">
-          <p><span id="dc-time-label">Session time left:</span> <span id="dc-time">5:00</span></p>
+          <p aria-live="polite" aria-atomic="true"><span id="dc-time-label">Session time left:</span> <span id="dc-time">5:00</span></p>
           <button type="button" class="btn" id="dc-extend">Stay signed in</button>
         </div>
         <p class="dc-warn" id="dc-time-warn"></p>
@@ -3496,8 +3496,8 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
   }
   // Session clock: the visible clock changes every second and is not a live region. A separate, visually hidden
   // message says the time once a minute, politely. In the last 30 seconds the clock turns red and a visible
-  // warning interrupts, because the user has to act now to stay signed in. In the seeded version the minutes
-  // have no message and the warning is not a live region.
+  // warning interrupts, because the user has to act now to stay signed in. In the seeded version the clock line
+  // itself is a live region (polite and atomic), so it is read every second, and the warning is not a live region.
   function dcSessionSay(text) {
     var status = dcEl('time-status');
     if (status) status.textContent = text;

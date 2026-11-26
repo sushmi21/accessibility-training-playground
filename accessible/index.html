@@ -3711,8 +3711,8 @@ main:has(.fm-bar) { scroll-padding-bottom: 96px; } /* keeps a focused field clea
   }
   // Session clock: the visible clock changes every second and is not a live region. A separate, visually hidden
   // message says the time once a minute, politely. In the last 30 seconds the clock turns red and a visible
-  // warning interrupts, because the user has to act now to stay signed in. In the seeded version the minutes
-  // have no message and the warning is not a live region.
+  // warning interrupts, because the user has to act now to stay signed in. In the seeded version the clock line
+  // itself is a live region (polite and atomic), so it is read every second, and the warning is not a live region.
   function dcSessionSay(text) {
     var status = dcEl('time-status');
     if (status) status.textContent = text;

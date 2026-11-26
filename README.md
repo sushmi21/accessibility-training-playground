@@ -113,9 +113,12 @@ hidden copy next to it is the live region and is written only after the user
 stops typing. The clock, which changes every second, is not a live region
 either; a visually hidden message next to it says the time once a minute. In the last 30 seconds the clock turns red and a visible
 warning interrupts; Stay signed in restarts the clock. In the seeded version
-the messages have no role, the clock has no minute message, its warning is not
-a live region, and the visible character count is itself the live region, so
-it is read at every keystroke, as a bare number. It covers
+the clock line itself is a live region with `aria-live="polite"` and
+`aria-atomic="true"`, so it is read every second, and it has no minute
+message. Its warning is not a live region, and neither are the count of
+matches and the toast. The visible character count is itself the live region,
+without `aria-atomic`, so it is read at every keystroke, as a bare number. The
+lost and restored connection are announced correctly in both versions. It covers
 status messages (4.1.3).
 
 `documentation/answers.html` lists the seeded bugs of the pages whose sessions
